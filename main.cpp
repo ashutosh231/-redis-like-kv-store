@@ -1,14 +1,34 @@
+
+#include <unordered_map>
+#include <string>   
 #include <iostream>
 #include <vector>
-#include <string>
 #include <sstream>
-#include <unordered_map>
-#include <algorithm>
+#include <ctime>
 
 using namespace std;
 
-unordered_map<string, string> store;
+// 🔹 Entry structure
+struct Entry {
+    string value;
+    long long expiry; // -1 मतलब no expiry  
+};
 
+// 🔹 Global store
+unordered_map<string, Entry> store;
+
+// 🔹 Current time
+long long now() {
+    return time(NULL);
+}
+
+// 🔹 Check expiry
+bool isExpired(const string& key) {
+    if (store[key].expiry == -1) return false;
+    return now() > store[key].expiry;
+}
+
+// 🔹 Tokenizer
 vector<string> tokenize(string line) {
     stringstream ss(line);
     vector<string> tokens;
@@ -31,7 +51,7 @@ int main() {
         string command = tokens[0];
         transform(command.begin(), command.end(), command.begin(), ::toupper);
 
-        // 🔹 SET key value
+        // 🔹 SET key value [EX seconds]
         if (command == "SET") {
             if (tokens.size() < 3) {
                 cout << "Error: Invalid SET\n";
@@ -40,8 +60,20 @@ int main() {
 
             string key = tokens[1];
             string value = tokens[2];
+            long long expiry = -1;
 
-            store[key] = value;
+            // TTL handling
+            if (tokens.size() >= 5) {
+                string opt = tokens[3];
+                transform(opt.begin(), opt.end(), opt.begin(), ::toupper);
+
+                if (opt == "EX") {
+                    int seconds = stoi(tokens[4]);
+                    expiry = now() + seconds;
+                }
+            }
+
+            store[key] = {value, expiry};
             cout << "OK\n";
         }
 
@@ -56,8 +88,13 @@ int main() {
 
             if (store.find(key) == store.end()) {
                 cout << "(nil)\n";
-            } else {
-                cout << store[key] << "\n";
+            }
+            else if (isExpired(key)) {
+                store.erase(key); // lazy delete
+                cout << "(nil)\n";
+            }
+            else {
+                cout << store[key].value << "\n";
             }
         }
 
@@ -70,10 +107,11 @@ int main() {
 
             string key = tokens[1];
 
-            if (store.erase(key)) {
-                cout << "OK\n";
-            } else {
+            if (store.find(key) == store.end()) {
                 cout << "(nil)\n";
+            } else {
+                store.erase(key);
+                cout << "OK\n";
             }
         }
 
