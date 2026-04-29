@@ -110,24 +110,55 @@ int main() {
             lock_guard<mutex> lock(mtx);
 
             string key = tokens[1];
-            string value = tokens[2];
-            long long expiry = -1;
 
-            if (tokens.size() >= 5) {
-                string opt = tokens[3];
-                transform(opt.begin(), opt.end(), opt.begin(), ::toupper);
+string value = "";
 
-                if (opt == "EX") {
-                    int seconds = stoi(tokens[4]);
-                    expiry = now() + seconds;
-                }
+long long expiry = -1;
+
+// value build karo (EX se pehle tak)
+
+int i = 2;
+
+while (i < tokens.size()) {
+
+    string temp = tokens[i];
+
+    string upper = temp;
+
+    transform(upper.begin(), upper.end(), upper.begin(), ::toupper);
+
+    if (upper == "EX") break;
+
+    if (!value.empty()) value += " ";
+
+    value += temp;
+
+    i++;
+}
+
+// EX handle karo   
+
+        if (i < tokens.size()) {              
+
+            string opt = tokens[i];
+
+            transform(opt.begin(), opt.end(), opt.begin(), ::toupper);
+
+            if (opt == "EX" && i + 1 < tokens.size()) {
+
+                int seconds = stoi(tokens[i + 1]);
+
+                expiry = now() + seconds;
+
             }
 
+        }
             store[key] = {value, expiry};
+
             cout << "OK\n";
         }
 
-        // 🔹 GET
+            // 🔹 GET
         else if (command == "GET") {
             if (tokens.size() < 2) {
                 cout << "Error: Invalid GET\n";
