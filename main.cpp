@@ -8,6 +8,7 @@
 #include <chrono>
 #include <mutex>
 #include <algorithm>
+#include <fstream>
 
 using namespace std;
 
@@ -67,6 +68,22 @@ void cleanup() {
             }
         }
     }
+}
+
+bool matchPattern(const string& key, const string& pattern) {
+
+    if (pattern == "*") return true;
+
+    if (pattern.back() == '*') {
+
+        string prefix = pattern.substr(0, pattern.size() - 1);
+
+        return key.find(prefix) == 0;
+
+    }
+
+    return key == pattern;
+
 }
 
 int main() {
@@ -188,6 +205,66 @@ int main() {
             cout << "Total keys: " << store.size() << "\n";
             cout << "Expired cleaned: " << expired_count << "\n";
             cout << "Memory approx: " << store.size() * sizeof(Entry) << " bytes\n";
+        }
+
+        // 🔹 KEYS
+        else if (command == "KEYS") {
+            if (tokens.size() < 2) {
+                cout << "Error: Invalid KEYS\n";
+                continue;
+            }
+
+            lock_guard<mutex> lock(mtx);
+
+            string pattern = tokens[1];
+            vector<string> matches;
+
+            for (auto& p : store) {
+
+                if (!isExpired(p.first) && matchPattern(p.first, pattern)) {
+
+                    cout << p.first << " ";
+
+                }
+
+            }
+            cout << "\n";
+        }
+        else if (command == "SAVE") {
+
+            lock_guard<mutex> lock(mtx);
+
+            ofstream file("snapshot.txt");
+
+            for (auto& p : store) {
+                if (!isExpired(p.first)) {
+                    file << p.first << " "
+                    << p.second.value << " "
+                    << p.second.expiry << "\n";
+                }
+            }
+            file.close();
+            cout << "OK\n";
+        }
+        else if (command == "LOAD") {
+
+        lock_guard<mutex> lock(mtx);
+
+        ifstream file("snapshot.txt");
+
+        string key, value;
+
+        long long expiry;
+
+        store.clear();
+
+        while (file >> key >> value >> expiry) {
+
+                store[key] = {value, expiry};
+            }
+            file.close();
+            cout << "OK\n";
+
         }
 
         else {
