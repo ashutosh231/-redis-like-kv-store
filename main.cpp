@@ -297,6 +297,96 @@ while (i < tokens.size()) {
             cout << "OK\n";
 
         }
+        else if (command == "INCR") {
+
+        if (tokens.size() < 2) {
+
+            cout << "Error: Invalid INCR\n";
+
+            continue;
+
+        }
+
+        lock_guard<mutex> lock(mtx);
+
+        string key = tokens[1];
+
+        if (store.find(key) == store.end()) {
+
+            store[key] = {"1", -1};
+
+            cout << 1 << "\n";
+
+        } else {
+
+            if (isExpired(key)) {
+
+                store.erase(key);
+
+                store[key] = {"1", -1};
+
+                cout << 1 << "\n";
+
+            } else {
+
+                int val = stoi(store[key].value);
+
+                val++;
+
+                store[key].value = to_string(val);
+
+                cout << val << "\n";
+
+            }
+
+        }
+
+    }
+    else if (command == "DECR") {
+
+    if (tokens.size() < 2) {
+
+        cout << "Error: Invalid DECR\n";
+
+        continue;
+
+    }
+
+    lock_guard<mutex> lock(mtx);
+
+    string key = tokens[1];
+
+    if (store.find(key) == store.end()) {
+
+        store[key] = {"-1", -1};
+
+        cout << -1 << "\n";
+
+    } else {
+
+        if (isExpired(key)) {
+
+            store.erase(key);
+
+            store[key] = {"-1", -1};
+
+            cout << -1 << "\n";
+
+        } else {
+
+            int val = stoi(store[key].value);
+
+            val--;
+
+            store[key].value = to_string(val);
+
+            cout << val << "\n";
+
+        }
+
+    }
+
+}
 
         else {
             cout << "Unknown command\n";
